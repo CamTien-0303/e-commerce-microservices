@@ -1,0 +1,141 @@
+package com.rainbowforest.orderservice.controller;
+
+import com.rainbowforest.orderservice.domain.Item;
+import com.rainbowforest.orderservice.domain.Order;
+import com.rainbowforest.orderservice.domain.User;
+import com.rainbowforest.orderservice.feignclient.UserClient;
+import com.rainbowforest.orderservice.http.header.HeaderGenerator;
+import com.rainbowforest.orderservice.service.CartService;
+import com.rainbowforest.orderservice.service.OrderService;
+import com.rainbowforest.orderservice.utilities.OrderUtilities;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@RestController
+public class OrderController {
+
+    @Autowired
+    private UserClient userClient;
+
+    @Autowired
+    private OrderService orderService;
+
+    @Autowired
+    private CartService cartService;
+
+    @Autowired
+    private HeaderGenerator headerGenerator;
+    
+    @PostMapping(value = "/order/{userId}")
+    public ResponseEntity<Order> saveOrder(
+    		@PathVariable("userId") Long userId,
+    		@RequestHeader(value = "X-Cart-Id", required = false) String xCartId,
+    		@RequestHeader(value = "Cookie", required = false) String cookieCartId,
+    		HttpServletRequest request){
+    	
+        String rawCartId = resolveRawCartId(xCartId, cookieCartId);
+        if (rawCartId == null || rawCartId.isBlank()) {
+            return new ResponseEntity<Order>(
+                    headerGenerator.getHeadersForError(),
+                    HttpStatus.NOT_FOUND);
+        }
+
+        String cartKey = extractCartKey(rawCartId);
+        List<Item> cart = cartService.getAllItemsFromCart(cartKey);
+        User user = userClient.getUserById(userId);   
+        if(cart != null && user != null) {
+        	Order order = this.createOrder(cart, user);
+        	try{
+                orderService.saveOrder(order);
+                cartService.deleteCart(cartKey);
+                return new ResponseEntity<Order>(
+                		order, 
+                		headerGenerator.getHeadersForSuccessPostMethod(request, order.getId()),
+                		HttpStatus.CREATED);
+            }catch (Exception ex){
+                ex.printStackTrace();
+                return new ResponseEntity<Order>(
+                		headerGenerator.getHeadersForError(),
+                		HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+  
+        return new ResponseEntity<Order>(
+        		headerGenerator.getHeadersForError(),
+        		HttpStatus.NOT_FOUND);
+    }
+
+    @PostMapping(value = "/payment/{orderId}")
+    public ResponseEntity<Order> payOrder(@PathVariable("orderId") Long orderId) {
+        Optional<Order> optionalOrder = orderService.getOrderById(orderId);
+        if (optionalOrder.isEmpty()) {
+            return new ResponseEntity<Order>(
+                    headerGenerator.getHeadersForError(),
+                    HttpStatus.NOT_FOUND);
+        }
+
+        Order order = optionalOrder.get();
+        if ("PAID".equalsIgnoreCase(order.getStatus())) {
+            return new ResponseEntity<Order>(
+                    order,
+                    headerGenerator.getHeadersForSuccessGetMethod(),
+                    HttpStatus.OK);
+        }
+
+        order.setStatus("PAID");
+        Order updatedOrder = orderService.saveOrder(order);
+        return new ResponseEntity<Order>(
+                updatedOrder,
+                headerGenerator.getHeadersForSuccessGetMethod(),
+                HttpStatus.OK);
+    }
+    
+    private Order createOrder(List<Item> cart, User user) {
+        Order order = new Order();
+        order.setItems(cart);
+        order.setUser(user);
+        order.setTotal(OrderUtilities.countTotalPrice(cart));
+        order.setOrderedDate(LocalDate.now());
+        order.setStatus("PAYMENT_EXPECTED");
+        return order;
+    }
+
+    /**
+     * Prefer X-Cart-Id for browser UI, fallback to Cookie for Postman compatibility.
+     */
+    private String resolveRawCartId(String xCartId, String cookieCartId) {
+        if (xCartId != null && !xCartId.isBlank()) {
+            return xCartId;
+        }
+        if (cookieCartId != null && !cookieCartId.isBlank()) {
+            return cookieCartId;
+        }
+        return null;
+    }
+
+    /**
+     * Extract digits portion as cart key (Redis key).
+     * Header might be merged with session cookie, e.g. "SESSION=xxx; 3".
+     */
+    private String extractCartKey(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.matches("\\d+")) {
+            return trimmed;
+        }
+        for (String part : trimmed.split(";")) {
+            String t = part.trim();
+            if (t.matches("\\d+")) {
+                return t;
+            }
+        }
+        return trimmed;
+    }
+}
