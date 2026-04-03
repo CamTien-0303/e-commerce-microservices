@@ -25,7 +25,7 @@ public class Order {
     @Column (name = "total")
     private BigDecimal total;
 
-    @ManyToMany (cascade = CascadeType.ALL)
+    @ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     @JoinTable (name = "cart" , joinColumns = @JoinColumn(name = "order_id"), inverseJoinColumns = @JoinColumn (name = "item_id"))
     private List<Item> items;
 

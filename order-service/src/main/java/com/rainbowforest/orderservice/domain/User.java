@@ -21,6 +21,14 @@ public class User {
     @JsonIgnore
     private List<Order> orders;
 
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
     public String getUserName() {
         return userName;
     }
@@ -29,6 +37,7 @@ public class User {
         this.userName = userName;
     }
 
+    @JsonIgnore
     public List<Order> getOrders() {
         return orders;
     }

@@ -23,6 +23,7 @@ public class Product {
     private BigDecimal price;
 
     @Column (name = "discription")
+    @com.fasterxml.jackson.annotation.JsonProperty("description")
     private String discription;
 
     @Column (name = "category")

@@ -78,4 +78,39 @@ public class UserController {
 		}
     	return new ResponseEntity<User>(HttpStatus.BAD_REQUEST);
     }
+
+    @PutMapping(value = "/users/{id}")
+    public ResponseEntity<User> updateUser(@PathVariable("id") Long id, @RequestBody User user) {
+        if (user != null) {
+            try {
+                User existingUser = userService.getUserById(id);
+                if (existingUser == null) {
+                    return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+                }
+                user.setId(id);
+                if(user.getRole() == null) user.setRole(existingUser.getRole());
+                userService.saveUser(user);
+                return new ResponseEntity<>(user, HttpStatus.OK);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+    }
+
+    @DeleteMapping(value = "/users/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable("id") Long id) {
+        try {
+            User user = userService.getUserById(id);
+            if (user != null) {
+                userService.deleteUser(id);
+                return new ResponseEntity<>(HttpStatus.OK);
+            }
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }

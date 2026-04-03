@@ -53,6 +53,7 @@ public class Product {
         this.price = price;
     }
 
+    @JsonIgnore
     public List<Item> getItems() {
         return items;
     }

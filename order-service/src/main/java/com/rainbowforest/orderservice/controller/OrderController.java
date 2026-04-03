@@ -107,6 +107,67 @@ public class OrderController {
         return order;
     }
 
+    @GetMapping(value = "/orders")
+    public ResponseEntity<List<Order>> getAllOrders() {
+        List<Order> orders = orderService.getAllOrders();
+        if(!orders.isEmpty()) {
+            return new ResponseEntity<List<Order>>(
+                    orders,
+                    headerGenerator.getHeadersForSuccessGetMethod(),
+                    HttpStatus.OK);
+        }
+        return new ResponseEntity<List<Order>>(
+                headerGenerator.getHeadersForError(),
+                HttpStatus.NOT_FOUND);
+    }
+
+    @GetMapping(value = "/orders/{id}")
+    public ResponseEntity<Order> getOrderById(@PathVariable("id") Long id) {
+        Optional<Order> order = orderService.getOrderById(id);
+        if(order.isPresent()) {
+            return new ResponseEntity<Order>(
+                    order.get(),
+                    headerGenerator.getHeadersForSuccessGetMethod(),
+                    HttpStatus.OK);
+        }
+        return new ResponseEntity<Order>(
+                headerGenerator.getHeadersForError(),
+                HttpStatus.NOT_FOUND);
+    }
+
+    @PutMapping(value = "/orders/{id}")
+    public ResponseEntity<Order> updateOrder(@PathVariable("id") Long id, @RequestBody Order orderDetails) {
+        Optional<Order> optionalOrder = orderService.getOrderById(id);
+        if(optionalOrder.isPresent()) {
+            Order order = optionalOrder.get();
+            if(orderDetails.getStatus() != null) {
+                order.setStatus(orderDetails.getStatus());
+            }
+            Order updatedOrder = orderService.saveOrder(order);
+            return new ResponseEntity<Order>(
+                    updatedOrder,
+                    headerGenerator.getHeadersForSuccessGetMethod(),
+                    HttpStatus.OK);
+        }
+        return new ResponseEntity<Order>(
+                headerGenerator.getHeadersForError(),
+                HttpStatus.NOT_FOUND);
+    }
+
+    @DeleteMapping(value = "/orders/{id}")
+    public ResponseEntity<Void> deleteOrder(@PathVariable("id") Long id) {
+        Optional<Order> optionalOrder = orderService.getOrderById(id);
+        if(optionalOrder.isPresent()) {
+            orderService.deleteOrder(id);
+            return new ResponseEntity<Void>(
+                    headerGenerator.getHeadersForSuccessGetMethod(),
+                    HttpStatus.OK);
+        }
+        return new ResponseEntity<Void>(
+                headerGenerator.getHeadersForError(),
+                HttpStatus.NOT_FOUND);
+    }
+
     /**
      * Prefer X-Cart-Id for browser UI, fallback to Cookie for Postman compatibility.
      */

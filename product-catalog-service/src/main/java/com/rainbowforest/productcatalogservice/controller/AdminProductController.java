@@ -2,7 +2,7 @@ package com.rainbowforest.productcatalogservice.controller;
 
 import com.rainbowforest.productcatalogservice.entity.Product;
 import com.rainbowforest.productcatalogservice.http.header.HeaderGenerator;
-import com.rainbowforest.productcatalogservice.service.CloudinaryService;
+import com.rainbowforest.productcatalogservice.service.LocalFileStorageService;
 import com.rainbowforest.productcatalogservice.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -24,7 +24,7 @@ public class AdminProductController {
     private HeaderGenerator headerGenerator;
 
     @Autowired
-    private CloudinaryService cloudinaryService;
+    private LocalFileStorageService localFileStorageService;
 
     @PostMapping(value = "/products")
     private ResponseEntity<Product> addProduct(@RequestBody Product product, HttpServletRequest request){
@@ -47,6 +47,28 @@ public class AdminProductController {
     			HttpStatus.BAD_REQUEST);       
     }
 
+    @PutMapping(value = "/products/{id}")
+    public ResponseEntity<Product> updateProduct(@PathVariable("id") Long id, @RequestBody Product product) {
+        if (product != null) {
+            try {
+                Product existingProduct = productService.getProductById(id);
+                if (existingProduct == null) {
+                    return new ResponseEntity<>(headerGenerator.getHeadersForError(), HttpStatus.NOT_FOUND);
+                }
+                product.setId(id);
+                if (product.getImageUrl() == null) {
+                	product.setImageUrl(existingProduct.getImageUrl());
+                }
+                productService.addProduct(product); // Add product does save/update
+                return new ResponseEntity<>(product, headerGenerator.getHeadersForSuccessGetMethod(), HttpStatus.OK);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ResponseEntity<>(headerGenerator.getHeadersForError(), HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+        return new ResponseEntity<>(headerGenerator.getHeadersForError(), HttpStatus.BAD_REQUEST);
+    }
+
     @PostMapping(value = "/products/{id}/image", consumes = "multipart/form-data")
     public ResponseEntity<?> uploadProductImage(
             @PathVariable("id") Long id,
@@ -59,7 +81,7 @@ public class AdminProductController {
                         HttpStatus.NOT_FOUND);
             }
 
-            String imageUrl = cloudinaryService.uploadImage(file);
+            String imageUrl = localFileStorageService.uploadImage(file);
             product.setImageUrl(imageUrl);
             productService.addProduct(product);
 

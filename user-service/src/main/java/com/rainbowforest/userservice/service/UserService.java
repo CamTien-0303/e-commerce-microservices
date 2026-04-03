@@ -9,4 +9,5 @@ public interface UserService {
     User getUserById(Long id);
     User getUserByName(String userName);
     User saveUser(User user);
+    void deleteUser(Long id);
 }

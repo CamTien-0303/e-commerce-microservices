@@ -26,7 +26,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User getUserById(Long id) {
-        return userRepository.getOne(id);
+        return userRepository.findById(id).orElse(null);
     }
 
     @Override
@@ -36,9 +36,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User saveUser(User user) {
-        user.setActive(1);
-        UserRole role = userRoleRepository.findUserRoleByRoleName("ROLE_USER");
-        user.setRole(role);
+        if (user.getId() == null) {
+            user.setActive(1);
+            UserRole role = userRoleRepository.findUserRoleByRoleName("ROLE_USER");
+            user.setRole(role);
+        }
         return userRepository.save(user);
+    }
+
+    @Override
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
     }
 }

@@ -75,6 +75,7 @@ public class Item {
 		this.product = product;
 	}
 
+	@JsonIgnore
 	public List<Order> getOrders() {
 		return orders;
 	}
