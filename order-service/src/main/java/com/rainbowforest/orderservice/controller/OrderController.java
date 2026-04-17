@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -105,6 +106,41 @@ public class OrderController {
         order.setOrderedDate(LocalDate.now());
         order.setStatus("PAYMENT_EXPECTED");
         return order;
+    }
+
+    @PostMapping(value = "/orders")
+    public ResponseEntity<Order> createOrderFromBody(
+            @RequestBody Order orderPayload,
+            HttpServletRequest request) {
+        try {
+            if (orderPayload.getOrderedDate() == null) {
+                orderPayload.setOrderedDate(LocalDate.now());
+            }
+            if (orderPayload.getStatus() == null || orderPayload.getStatus().isBlank()) {
+                orderPayload.setStatus("PAYMENT_EXPECTED");
+            }
+            if (orderPayload.getItems() != null) {
+                for (Item item : orderPayload.getItems()) {
+                    if (item.getSubTotal() == null && item.getProduct() != null) {
+                        item.setSubTotal(
+                            item.getProduct().getPrice()
+                                .multiply(BigDecimal.valueOf(item.getQuantity()))
+                        );
+                    }
+                }
+            }
+            if (orderPayload.getTotal() == null && orderPayload.getItems() != null) {
+                orderPayload.setTotal(OrderUtilities.countTotalPrice(orderPayload.getItems()));
+            }
+            Order saved = orderService.saveOrder(orderPayload);
+            return new ResponseEntity<>(saved,
+                    headerGenerator.getHeadersForSuccessPostMethod(request, saved.getId()),
+                    HttpStatus.CREATED);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return new ResponseEntity<>(headerGenerator.getHeadersForError(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
     @GetMapping(value = "/orders")

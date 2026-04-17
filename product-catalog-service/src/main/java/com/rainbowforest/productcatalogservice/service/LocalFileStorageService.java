@@ -1,5 +1,6 @@
 package com.rainbowforest.productcatalogservice.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,11 +14,17 @@ import java.util.UUID;
 @Service
 public class LocalFileStorageService {
 
-    // Target upload directory
-    private final String UPLOAD_DIR = "d:/java-projects/e-commerce-microservices/uploads/";
+    @Value("${app.upload-dir:d:/java-projects/e-commerce-microservices/uploads}")
+    private String uploadDir;
+
+    @Value("${app.public-catalog-base-url:http://localhost:8900/api/catalog}")
+    private String publicCatalogBaseUrl;
 
     public String uploadImage(MultipartFile file) throws IOException {
-        File directory = new File(UPLOAD_DIR);
+        String normalizedDir = uploadDir.replace("\\", "/");
+        if (!normalizedDir.endsWith("/")) normalizedDir = normalizedDir + "/";
+
+        File directory = new File(normalizedDir);
         if (!directory.exists()) {
             directory.mkdirs();
         }
@@ -29,10 +36,10 @@ public class LocalFileStorageService {
         }
 
         String fileName = UUID.randomUUID().toString() + extension;
-        Path filePath = Paths.get(UPLOAD_DIR + fileName);
+        Path filePath = Paths.get(normalizedDir + fileName);
         Files.write(filePath, file.getBytes());
 
         // We return the API Gateway mapped URL so clients can access the image seamlessly.
-        return "http://localhost:8900/api/catalog/products/images/" + fileName;
+        return publicCatalogBaseUrl + "/products/images/" + fileName;
     }
 }
