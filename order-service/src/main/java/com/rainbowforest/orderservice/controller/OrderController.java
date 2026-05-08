@@ -144,8 +144,14 @@ public class OrderController {
     }
 
     @GetMapping(value = "/orders")
-    public ResponseEntity<List<Order>> getAllOrders() {
-        List<Order> orders = orderService.getAllOrders();
+    public ResponseEntity<List<Order>> getAllOrders(
+            @RequestParam(value = "userName", required = false) String userName) {
+        List<Order> orders;
+        if (userName != null && !userName.isBlank()) {
+            orders = orderService.getOrdersByUserName(userName);
+        } else {
+            orders = orderService.getAllOrders();
+        }
         if(!orders.isEmpty()) {
             return new ResponseEntity<List<Order>>(
                     orders,

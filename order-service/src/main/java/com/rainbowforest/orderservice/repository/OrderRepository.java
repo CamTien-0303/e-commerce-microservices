@@ -5,6 +5,9 @@ import org.springframework.stereotype.Repository;
 
 import com.rainbowforest.orderservice.domain.Order;
 
+import java.util.List;
+
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
+    List<Order> findByUserUserName(String userName);
 }

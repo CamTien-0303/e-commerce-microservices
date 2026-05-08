@@ -9,4 +9,5 @@ public interface OrderService {
     Optional<Order> getOrderById(Long orderId);
     List<Order> getAllOrders();
     void deleteOrder(Long orderId);
+    List<Order> getOrdersByUserName(String userName);
 }

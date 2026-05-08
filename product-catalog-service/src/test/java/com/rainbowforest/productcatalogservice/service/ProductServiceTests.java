@@ -87,14 +87,14 @@ public class ProductServiceTests {
     @Test
     public void get_all_products_by_name_test(){
         // Data preparation
-        Mockito.when(productRepository.findAllByProductName(PRODUCT_NAME)).thenReturn(products);
+        Mockito.when(productRepository.findAllByProductNameContainingIgnoreCase(PRODUCT_NAME)).thenReturn(products);
 
         //Method call
         List<Product> foundProducts = productService.getAllProductsByName(PRODUCT_NAME);
 
         //Verification
         assertEquals(foundProducts.get(0).getProductName(), PRODUCT_NAME);
-        Mockito.verify(productRepository, Mockito.times(1)).findAllByProductName(Mockito.anyString());
+        Mockito.verify(productRepository, Mockito.times(1)).findAllByProductNameContainingIgnoreCase(Mockito.anyString());
         Mockito.verifyNoMoreInteractions(productRepository);
     }
 

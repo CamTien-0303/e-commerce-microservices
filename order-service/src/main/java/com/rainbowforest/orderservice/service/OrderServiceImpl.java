@@ -58,4 +58,9 @@ public class OrderServiceImpl implements OrderService {
     public void deleteOrder(Long orderId) {
         orderRepository.deleteById(orderId);
     }
+
+    @Override
+    public List<Order> getOrdersByUserName(String userName) {
+        return orderRepository.findByUserUserName(userName);
+    }
 }

@@ -31,7 +31,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getAllProductsByName(String name) {
-        return productRepository.findAllByProductName(name);
+        return productRepository.findAllByProductNameContainingIgnoreCase(name);
     }
 
     @Override
